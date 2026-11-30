@@ -86,6 +86,10 @@ func drawMark(into target: CGRect) {
 
 // MARK: - App icon
 
+/// `build.sh --dev` sets this: the Developer variant's icon is blue.
+let isDeveloperIcon = ProcessInfo.processInfo.environment["VORSSAINT_DEV_ICON"] == "1"
+let developerTint = NSColor(srgbRed: 0.04, green: 0.43, blue: 0.95, alpha: 1)
+
 func renderAppIcon(px: Int) -> Data? {
     let size = CGFloat(px)
     guard let rep = bitmapCanvas(px, px), let ctx = NSGraphicsContext(bitmapImageRep: rep) else { return nil }
@@ -108,6 +112,17 @@ func renderAppIcon(px: Int) -> Data? {
                        operation: .sourceOver, fraction: 1,
                        respectFlipped: false,
                        hints: [.interpolation: NSImageInterpolation.high.rawValue])
+    if isDeveloperIcon {
+        // Multiply turns the white plate blue and keeps the black mark; the
+        // master's alpha then trims the fill back to the squircle.
+        let canvas = NSRect(x: 0, y: 0, width: size, height: size)
+        developerTint.setFill()
+        canvas.fill(using: .multiply)
+        appIconMaster.draw(in: canvas, from: NSRect(origin: .zero, size: appIconMaster.size),
+                           operation: .destinationIn, fraction: 1,
+                           respectFlipped: false,
+                           hints: [.interpolation: NSImageInterpolation.high.rawValue])
+    }
     NSGraphicsContext.restoreGraphicsState()
     return rep.representation(using: .png, properties: [:])
 }

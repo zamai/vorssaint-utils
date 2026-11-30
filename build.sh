@@ -677,7 +677,9 @@ swiftc -O -target "$TARGET" -sdk "$SDK" "${SDK_COMPAT_FLAGS[@]}" -emit-library \
 echo "▸ Generating app icon…"
 # Use the same pinned SDK as the app build: the default MacOSX.sdk may be 27,
 # whose Command Line Tools copy is missing Foundation headers MakeIcon needs.
-swift -sdk "$SDK" Tools/MakeIcon.swift build/AppIcon.iconset
+# The Developer variant gets a blue icon, so it is never mistaken for the
+# official app in the Dock, Finder or System Settings.
+VORSSAINT_DEV_ICON="$DEV" swift -sdk "$SDK" Tools/MakeIcon.swift build/AppIcon.iconset
 xattr -c -r build/AppIcon.iconset build/AppIcon.icns build/MenuBarIcon.png build/MenuBarIcon@2x.png build/BrandMark.png 2>/dev/null || true
 ACTOOL_BIN="$(xcrun --find actool 2>/dev/null || true)"
 ICON_TMP="$(mktemp -d)"
@@ -688,6 +690,11 @@ else
     echo "▸ Compiling adaptive icon catalog…"
     # actool crashes on File Provider-synced paths, so compile a local copy.
     ditto "Resources/Brand/AppIcon.icon" "$ICON_TMP/AppIcon.icon"
+    if (( DEV )); then
+        plutil -replace fill-specializations \
+            -json '[{"value":{"solid":"srgb:0.04000,0.43000,0.95000,1.00000"}}]' \
+            "$ICON_TMP/AppIcon.icon/icon.json"
+    fi
     # Xcode 27 beta actool requires the --compile target directory to already exist.
     mkdir -p "$ICON_TMP/catalog"
     if "$ACTOOL_BIN" "$ICON_TMP/AppIcon.icon" \
